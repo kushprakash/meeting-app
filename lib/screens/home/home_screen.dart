@@ -132,20 +132,38 @@ class _HomeScreenState extends State<HomeScreen> {
           );
         }
 
-        await livekitRoom.connectToRoom(
+        Navigator.pop(context); // Close loader
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const AudioRoomScreen()));
+
+        livekitRoom.connectToRoom(
           meeting: meeting,
           currentUser: authProvider.user!,
           token: token,
           livekitHost: livekitHost,
           role: role,
         );
-
-        if (!mounted) return;
+      } else if (res['code'] == 'MEETING_NOT_STARTED') {
         Navigator.pop(context); // Close loader
-
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const AudioRoomScreen()));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.info_outline, color: Colors.white),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    res['message'] ?? 'Meeting Not Started. Please wait to Start Meeting',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: AppTheme.error,
+            duration: const Duration(seconds: 4),
+          ),
+        );
       } else if (res['code'] == 'INSUFFICIENT_FUNDS') {
         Navigator.pop(context); // Close loader
         final double reqAmt = (res['data']?['required_amount'] != null)

@@ -151,6 +151,7 @@ class _CreateMeetingScreenState extends State<CreateMeetingScreen> {
       ),
     );
 
+    final nav = Navigator.of(context);
     try {
       final res = await meetingProvider.joinMeeting(uuid);
       if (res['status'] == 'success' && res['data']?['access'] == 'granted') {
@@ -176,21 +177,18 @@ class _CreateMeetingScreenState extends State<CreateMeetingScreen> {
           allowChat: _allowChat,
         );
 
-        await livekitRoom.connectToRoom(
+        if (dialogContext.mounted) Navigator.pop(dialogContext); // Close loader
+        if (!mounted) return;
+        nav.pop(); // Exit create screen
+        nav.push(MaterialPageRoute(builder: (_) => const AudioRoomScreen()));
+
+        livekitRoom.connectToRoom(
           meeting: meeting,
           currentUser: authProvider.user!,
           token: token,
           livekitHost: livekitHost,
           role: role,
         );
-
-        if (!mounted) return;
-        Navigator.pop(context); // Close loader
-        Navigator.pop(context); // Exit create screen
-
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const AudioRoomScreen()));
       } else {
         if (!mounted) return;
         Navigator.pop(context); // Close loader
@@ -296,6 +294,12 @@ class _CreateMeetingScreenState extends State<CreateMeetingScreen> {
                 ),
                 onPressed: () {
                   Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Meeting created & scheduled successfully! You can join it later from your dashboard.'),
+                      backgroundColor: AppTheme.success,
+                    ),
+                  );
                   Navigator.of(context).popUntil((route) => route.isFirst);
                 },
                 icon: const Icon(Icons.schedule, size: 16, color: AppTheme.textSecondary),
